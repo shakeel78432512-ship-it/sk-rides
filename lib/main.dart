@@ -189,3 +189,66 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 }
+// ===== LIVE LOCATION =====
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:geolocator/geolocator.dart';
+
+class LiveLocationScreen extends StatefulWidget {
+  const LiveLocationScreen({super.key});
+  @override
+  State<LiveLocationScreen> createState() => _LiveLocationScreenState();
+}
+
+class _LiveLocationScreenState extends State<LiveLocationScreen> {
+  GoogleMapController? mapController;
+  LatLng driverPos = const LatLng(30.4788, 73.5412); // حاصل پور
+  LatLng riderPos = const LatLng(30.4800, 73.5450);
+
+  Future<void> getMyLocation() async {
+    LocationPermission p = await Geolocator.requestPermission();
+    Position pos = await Geolocator.getCurrentPosition();
+    setState(() {
+      driverPos = LatLng(pos.latitude, pos.longitude);
+    });
+    mapController?.animateCamera(CameraUpdate.newLatLng(driverPos));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    getMyLocation();
+    // ہر 5 سیکنڈ بعد لوکیشن اپڈیٹ ہو گی
+    Stream.periodic(const Duration(seconds: 5)).listen((_) => getMyLocation());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('لائیو لوکیشن - ڈرائیور کہاں ہے؟')),
+      body: Column(children: [
+        Expanded(
+          child: GoogleMap(
+            initialCameraPosition: CameraPosition(target: driverPos, zoom: 15),
+            myLocationEnabled: true,
+            onMapCreated: (c) => mapController = c,
+            markers: {
+              Marker(markerId: const MarkerId('driver'), position: driverPos, infoWindow: const InfoWindow(title: 'ڈرائیور یہاں ہے')),
+              Marker(markerId: const MarkerId('rider'), position: riderPos, infoWindow: const InfoWindow(title: 'سواری یہاں ہے')),
+            },
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.all(16),
+          child: const Text('ڈرائیور لائیو آ رہا ہے... 5 منٹ میں پہنچے گا', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: ElevatedButton(
+            onPressed: getMyLocation,
+            child: const Text('لوکیشن اپڈیٹ کریں'),
+          ),
+        ),
+      ]),
+    );
+  }
+}
