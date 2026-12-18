@@ -128,3 +128,64 @@ class LiveScreen extends StatelessWidget {
       ])));
   }
 }
+// ===== PAYMENT + RECHARGE + 10% COMMISSION =====
+
+class PaymentScreen extends StatefulWidget {
+  const PaymentScreen({super.key});
+  @override
+  State<PaymentScreen> createState() => _PaymentScreenState();
+}
+
+class _PaymentScreenState extends State<PaymentScreen> {
+  int wallet = 0; // ڈرائیور کا بیلنس
+  int myEarning = 0; // تمہاری کمائی 10%
+  String method = 'JazzCash';
+
+  void recharge(int amount) {
+    setState(() {
+      wallet += amount;
+    });
+  }
+
+  void rideComplete(int fare) {
+    int commission = (fare * 10) ~/ 100; // 10% تمہارا
+    int driverShare = fare - commission; // 90% ڈرائیور کا
+    setState(() {
+      wallet -= commission; // کمیشن بیلنس سے کٹے گا
+      myEarning += commission;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('رائیڈ مکمل! کرایہ: $fare | تمہارا کمیشن: $commission | ڈرائیور کو: $driverShare')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('ریچارج + پیمنٹ')),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(children: [
+          Text('تمہارا بیلنس: $wallet روپے', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          Text('ایڈمن کی کمائی (10%): $myEarning روپے', style: const TextStyle(color: Colors.green)),
+          const SizedBox(height: 20),
+          DropdownButton<String>(value: method, isExpanded: true, items: ['JazzCash','Easypaisa','Bank Transfer'].map((m)=> DropdownMenuItem(value:m, child: Text(m))).toList(), onChanged:(v)=> setState(()=> method=v!)),
+          const SizedBox(height: 10),
+          ElevatedButton(onPressed: ()=> recharge(500), child: const Text('500 ریچارج کریں')),
+          ElevatedButton(onPressed: ()=> recharge(1000), child: const Text('1000 ریچارج کریں')),
+          ElevatedButton(onPressed: ()=> recharge(2000), child: const Text('2000 ریچارج کریں')),
+          const SizedBox(height: 20),
+          const Text('نوٹ: جب بیلنس 0 ہو گا تو رائیڈ نہیں ملے گی، پہلے ریچارج لازمی ہے'),
+          const SizedBox(height: 20),
+          ElevatedButton(onPressed: (){
+            if(wallet <= 0){
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پہلے ریچارج کرو، بیلنس ختم ہے!')));
+            } else {
+              rideComplete(500); // مثال 500 کی رائیڈ
+            }
+          }, child: const Text('رائیڈ مکمل کریں - ٹیسٹ')),
+        ]),
+      ),
+    );
+  }
+}
